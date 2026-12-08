@@ -237,9 +237,12 @@ jobs:
         shell: bash
         run: |
           stipulator verify --no-test --view bindings > bindings.txt
-          if grep -E 'REQ-' bindings.txt | grep -vE ' current +resolved ' | grep -q .; then
-            echo "bindings not current and resolved:" >&2
-            grep -E 'REQ-' bindings.txt | grep -vE ' current +resolved ' >&2
-            exit 1
-          fi
+          awk '
+            /REQ-/ && !/ current +resolved / {
+              if (!bad) print "bindings not current and resolved:"
+              bad = 1
+              print
+            }
+            END { exit bad ? 1 : 0 }
+          ' bindings.txt >&2
           grep -cE ' current +resolved ' bindings.txt
